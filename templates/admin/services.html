@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Услуги — Админ-панель Лонда</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+    <div class="admin-dashboard">
+        <!-- Боковое меню -->
+        <aside class="admin-sidebar">
+            <div class="logo">Лонда <span>Admin</span></div>
+            <ul class="admin-nav">
+                <li><a href="{{ url_for('users_admin') }}">📋 Записи</a></li>
+                <li><a href="{{ url_for('services_admin') }}" class="active">✂️ Услуги</a></li>
+                <li><a href="{{ url_for('logout') }}" class="logout">🚪 Выйти</a></li>
+            </ul>
+        </aside>
+
+        <!-- Основной контент -->
+        <main class="admin-main">
+            <header class="admin-header">
+                <div>
+                    <h1>✂️ Управление услугами</h1>
+                    <p>Добавляйте, редактируйте и удаляйте услуги</p>
+                </div>
+                <button onclick="openModal()" class="btn-add">+ Добавить услугу</button>
+            </header>
+
+            <div class="admin-table-container">
+                <div class="table-header">
+                    <h2>Все услуги</h2>
+                    <button class="btn-refresh" onclick="loadServices()">🔄 Обновить</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Категория</th>
+                                <th>Название</th>
+                                <th>Цена</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="services-table">
+                            <tr>
+                                <td colspan="6" class="loading-cell">
+                                    <div class="loading-spinner">⏳ Загрузка услуг...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Модальное окно -->
+    <div id="serviceModal" class="modal">
+        <div class="modal-content modal-medium">
+            <div class="modal-header">
+                <h2 id="modalTitle">Добавить услугу</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="serviceForm">
+                <input type="hidden" id="serviceId">
+                
+                <div class="form-group">
+                    <label for="category">Категория</label>
+                    <select id="category" required class="form-select">
+                        <option value="">Выберите категорию</option>
+                        <option value="Стрижки">Стрижки</option>
+                        <option value="Окрашивание">Окрашивание</option>
+                        <option value="Укладки">Укладки</option>
+                        <option value="Уход">Уход</option>
+                        <option value="Причёски">Причёски</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="name">Название услуги</label>
+                    <input type="text" id="name" required placeholder="Например: Женская стрижка">
+                </div>
+                
+                <div class="form-group">
+                    <label for="price">Цена</label>
+                    <input type="text" id="price" required placeholder="Например: от 800 ₽">
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">Описание (необязательно)</label>
+                    <textarea id="description" rows="3" placeholder="Краткое описание услуги..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="isActive" checked>
+                        <span>Показывать на сайте</span>
+                    </label>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Отмена</button>
+                    <button type="submit" class="btn-primary">💾 Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let editingId = null;
+        let allServices = [];
+
+        // Загрузка всех услуг
+        async function loadServices() {
+            const tbody = document.getElementById('services-table');
+            tbody.innerHTML = '<tr><td colspan="6" class="loading-cell"><div class="loading-spinner">⏳ Загрузка...</div></td></tr>';
+            
+            try {
+                const response = await fetch('/api/services/all');
+                
+                if (response.status === 401 || response.redirected) {
+                    window.location.href = '/admin';
+                    return;
+                }
+                
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const data = await response.json();
+                allServices = data;
+                
+                if (!data.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">📭 Услуг нет. Добавьте первую!</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.map(s => `
+                    <tr>
+                        <td><span class="badge-id">#${s.id}</span></td>
+                        <td>${escapeHtml(s.category)}</td>
+                        <td><strong>${escapeHtml(s.name)}</strong></td>
+                        <td>${escapeHtml(s.price)}</td>
+                        <td>
+                            <span class="status-badge ${s.is_active ? 'status-active' : 'status-inactive'}">
+                                ${s.is_active ? '✅ Активна' : '⛔ Скрыта'}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button onclick="editService(${s.id})" class="btn-icon btn-edit" title="Редактировать">✏️</button>
+                                <button onclick="deleteService(${s.id})" class="btn-icon btn-delete" title="Удалить">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+                tbody.innerHTML = `<tr><td colspan="6" class="error-cell">❌ Ошибка: ${error.message}</td></tr>`;
+            }
+        }
+
+        // Открытие модального окна
+        function openModal(service = null) {
+            const modal = document.getElementById('serviceModal');
+            const title = document.getElementById('modalTitle');
+            
+            if (service) {
+                title.textContent = 'Редактировать услугу';
+                document.getElementById('serviceId').value = service.id;
+                document.getElementById('category').value = service.category;
+                document.getElementById('name').value = service.name;
+                document.getElementById('price').value = service.price;
+                document.getElementById('description').value = service.description || '';
+                document.getElementById('isActive').checked = service.is_active;
+                editingId = service.id;
+            } else {
+                title.textContent = 'Добавить услугу';
+                document.getElementById('serviceForm').reset();
+                document.getElementById('serviceId').value = '';
+                document.getElementById('isActive').checked = true;
+                editingId = null;
+            }
+            
+            modal.style.display = 'flex';
+        }
+
+        // Закрытие модального окна
+        function closeModal() {
+            document.getElementById('serviceModal').style.display = 'none';
+            document.getElementById('serviceForm').reset();
+            editingId = null;
+        }
+
+        // Редактирование услуги
+        function editService(id) {
+            const service = allServices.find(s => s.id === id);
+            if (service) {
+                openModal(service);
+            }
+        }
+
+        // Удаление услуги
+        async function deleteService(id) {
+            if (!confirm('Вы уверены, что хотите удалить эту услугу?')) return;
+            
+            try {
+                const response = await fetch(`/api/service/${id}`, { 
+                    method: 'DELETE' 
+                });
+                
+                if (!response.ok) throw new Error('Ошибка удаления');
+                
+                showNotification('✅ Услуга удалена', 'success');
+                loadServices();
+                
+            } catch (error) {
+                showNotification('❌ Ошибка удаления: ' + error.message, 'error');
+            }
+        }
+
+        // Отправка формы
+        document.getElementById('serviceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                category: document.getElementById('category').value.trim(),
+                name: document.getElementById('name').value.trim(),
+                price: document.getElementById('price').value.trim(),
+                description: document.getElementById('description').value.trim(),
+                is_active: document.getElementById('isActive').checked
+            };
+
+            if (!payload.category || !payload.name || !payload.price) {
+                showNotification('❌ Заполните обязательные поля', 'error');
+                return;
+            }
+
+            const method = editingId ? 'PUT' : 'POST';
+            const url = editingId ? `/api/service/${editingId}` : '/api/service';
+
+            try {
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) throw new Error('Ошибка сохранения');
+                
+                closeModal();
+                loadServices();
+                showNotification(editingId ? '✅ Услуга обновлена' : '✅ Услуга создана', 'success');
+                
+            } catch (error) {
+                showNotification('❌ ' + error.message, 'error');
+            }
+        });
+
+        // Вспомогательные функции
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 1rem 1.5rem;
+                background: ${type === 'success' ? '#10b981' : '#ef4444'};
+                color: white;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+            `;
+            
+            document.body.appendChild(notification);
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Закрытие модального окна при клике вне его
+        window.onclick = function(event) {
+            const modal = document.getElementById('serviceModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Загрузка при старте
+        document.addEventListener('DOMContentLoaded', loadServices);
+    </script>
+</body>
+</html>

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Парикмахерская Лонда — Каа-Хем</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .service-list {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(28, 28, 28, 0.95) 0%, rgba(28, 28, 28, 0.7) 50%, transparent 100%);
+            padding: var(--space-md);
+            padding-top: 60%;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease;
+            overflow-y: auto;
+            max-height: 100%;
+            z-index: 5;
+        }
+        .collection-item:hover .service-list {
+            opacity: 1;
+            visibility: visible;
+        }
+        .service-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--color-cream);
+            font-size: 0.95rem;
+        }
+        .service-item:last-child {
+            border-bottom: none;
+        }
+        .service-name {
+            font-family: var(--font-body);
+            font-weight: 400;
+        }
+        .service-price {
+            font-family: var(--font-display);
+            color: var(--color-gold-light);
+            font-weight: 400;
+            white-space: nowrap;
+            margin-left: var(--space-sm);
+        }
+        .service-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .service-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .service-list::-webkit-scrollbar-thumb {
+            background: var(--color-gold);
+            border-radius: 2px;
+        }
+        .form-message-success {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border: 1px solid #c3e6cb;
+        }
+        .form-message-error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header" id="header">
+        <div class="container header-inner">
+            <div class="logo">
+                <a href="#">Лонда</a>
+            </div>
+            <nav class="nav-main">
+                <a href="#services">Услуги</a>
+                <a href="#about">О нас</a>
+                <a href="#masters">Мастера</a>
+                <a href="#reviews">Отзывы</a>
+                <a href="#contact">Контакты</a>
+                <a href="#contact" class="nav-cta">Записаться</a>
+            </nav>
+            <button class="menu-toggle" id="menuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+        <nav class="mobile-nav" id="mobileNav">
+            <button class="mobile-nav-close" id="mobileNavClose">×</button>
+            <ul class="mobile-nav-links">
+                <li><a href="#services">Услуги</a></li>
+                <li><a href="#about">О нас</a></li>
+                <li><a href="#masters">Мастера</a></li>
+                <li><a href="#reviews">Отзывы</a></li>
+                <li><a href="#contact">Контакты</a></li>
+                <li class="mobile-nav-cta"><a href="tel:+79133558184" class="btn-primary">Позвонить</a></li>
+            </ul>
+        </nav>
+        <div class="mobile-overlay" id="mobileOverlay"></div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <p class="text-label hero-tagline">Парикмахерская в Каа-Хеме</p>
+            <h1 class="heading-display hero-title">Ваша красота —<br><em>наша страсть</em></h1>
+            <p class="text-body hero-description">
+                Профессиональные стрижки, окрашивание и укладки. 
+                Индивидуальный подход к каждому клиенту. 
+                Создаём образы, которые вдохновляют.
+            </p>
+            <div class="hero-actions">
+                <a href="#contact" class="btn-primary">Записаться онлайн</a>
+            </div>
+        </div>
+        <div class="hero-image">
+            <div class="hero-slide active" data-title="Стильная стрижка" data-price="от 800 ₽">
+                <img src="{{ url_for('static', filename='img/hero1.jpeg') }}" alt="Стильная стрижка">
+            </div>
+            <div class="hero-image-overlay">
+                <h3 class="overlay-title" id="heroTitle">Стильная стрижка</h3>
+                <p class="overlay-price" id="heroPrice">от 800 ₽</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="featured-piece" id="featured">
+        <div class="container">
+            <div class="featured-grid">
+                <div class="featured-image-wrapper">
+                    <div class="featured-image">
+                        <img src="{{ url_for('static', filename='img/okr1.jpeg') }}" alt="Окрашивание">
+                    </div>
+                    <div class="featured-badge">
+                        <span>Популярная услуга</span>
+                    </div>
+                </div>
+                <div class="featured-content">
+                    <p class="text-label featured-label">Новинка</p>
+                    <h2 class="heading-display featured-title">Сложное окрашивание</h2>
+                    <p class="text-body featured-description">
+                        Балаяж, шатуш, аиртач — создадим идеальный цвет волос 
+                        с плавными переходами и естественным сиянием. 
+                        Используем только профессиональные красители.
+                    </p>
+                    <div class="featured-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Время процедуры</span>
+                            <span class="detail-value">2-4 часа</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Стойкость</span>
+                            <span class="detail-value">до 2 месяцев</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Уход в подарок</span>
+                            <span class="detail-value">профессиональная маска</span>
+                        </div>
+                    </div>
+                    <div class="featured-price">от 3 500 ₽</div>
+                    <a href="#contact" class="btn-primary">Записаться на окрашивание</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="collections" id="services">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-header-left">
+                    <h2 class="heading-display section-title">Наши услуги</h2>
+                    <p class="section-subtitle">Полный спектр парикмахерских услуг для вас</p>
+                </div>
+            </div>
+            
+            <div id="servicesContainer" class="collections-grid">
+                <div style="grid-column: 1/-1; text-align: center; padding: 2rem;">Загрузка услуг...</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="story" id="about">
+        <div class="container">
+            <div class="story-grid">
+                <div class="story-content">
+                    <p class="text-label story-label">О парикмахерской</p>
+                    <h2 class="heading-display story-title">Создаём красоту с любовью</h2>
+                    <p class="story-text">
+                        Парикмахерская «Лонда» — это место, где ваши волосы в надёжных руках. 
+                        Мы работаем с 2024 года и за это время заработали репутацию 
+                        салона, где каждый клиент получает индивидуальный подход.
+                    </p>
+                    <p class="story-text">
+                        Наши мастера постоянно повышают квалификацию, следят за трендами 
+                        и используют только профессиональную косметику. Мы верим, что 
+                        красивая причёска — это не просто услуга, а искусство.
+                    </p>
+                    <div class="story-signature">
+                        <p class="signature-name">Олеся Ооржак</p>
+                        <p class="signature-title">Владелец и мастер</p>
+                    </div>
+                </div>
+                <div class="story-images">
+                    <div class="story-image">
+                        <img src="{{ url_for('static', filename='img/int1.jpeg') }}" alt="Интерьер салона">
+                    </div>
+                    <div class="story-image">
+                        <img src="{{ url_for('static', filename='img/rob2.jpeg') }}" alt="Рабочее место">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="craftsmanship" id="masters">
+        <div class="container">
+            <div class="craft-grid">
+                <div class="craft-content">
+                    <p class="text-label craft-label">Наши мастера</p>
+                    <h2 class="heading-display craft-title">Профессионалы своего дела</h2>
+                    <p class="text-body craft-text">
+                        Каждый мастер «Лонды» — это специалист с опытом работы 
+                        и passion к своему делу. Мы регулярно проходим обучение 
+                        и следим за последними тенденциями в индустрии красоты.
+                    </p>
+                    <ul class="craft-list">
+                        <li>Индивидуальный подход к каждому клиенту</li>
+                        <li>Профессиональная косметика премиум-класса</li>
+                        <li>Стерильность и безопасность</li>
+                        <li>Уютная атмосфера и дружелюбный сервис</li>
+                    </ul>
+                    <a href="#contact" class="btn-primary">Записаться к мастеру</a>
+                </div>
+                <div class="craft-image-wrapper">
+                    <div class="craft-image">
+                        <img src="{{ url_for('static', filename='img/master.jpeg') }}" alt="Наш мастер">
+                    </div>
+                    <div class="craft-stats">
+                        <div class="stat-item">
+                            <p class="stat-number">5+</p>
+                            <p class="stat-label">лет опыта</p>
+                        </div>
+                        <div class="stat-item">
+                            <p class="stat-number">500+</p>
+                            <p class="stat-label">довольных клиентов</p>
+                        </div>
+                        <div class="stat-item">
+                            <p class="stat-number">5.0</p>
+                            <p class="stat-label">рейтинг</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonials" id="reviews">
+        <div class="container">
+            <div class="testimonials-header">
+                <h2 class="heading-display testimonials-title">Отзывы клиентов</h2>
+                <p class="testimonials-subtitle">Что говорят о нас</p>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">
+                        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                    </div>
+                    <p class="testimonial-text">
+                        Отличная парикмахерская, хожу туда с дня открытия! 
+                        Мастер приветливая, приятная и всегда стрижет так, как ты хочешь!
+                    </p>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">
+                            <img src="{{ url_for('static', filename='img/client1.jpg') }}" alt="Олеся Ооржак">
+                        </div>
+                        <div class="testimonial-info">
+                            <p class="testimonial-name">Олеся Ооржак</p>
+                            <p class="testimonial-detail">Постоянный клиент</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">
+                        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                    </div>
+                    <p class="testimonial-text">
+                        Парикмахер очень вежливая, учитывает пожелания. 
+                        Сделала мне стрижку и мелирование, очень понравилось! Рекомендую 👌
+                    </p>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">
+                            <img src="{{ url_for('static', filename='img/client2.jpg') }}" alt="Белек-кыс Тюлюш">
+                        </div>
+                        <div class="testimonial-info">
+                            <p class="testimonial-name">Белек-кыс Тюлюш</p>
+                            <p class="testimonial-detail">Постоянный клиент</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-stars">
+                        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                    </div>
+                    <p class="testimonial-text">
+                        Вежливый персонал, цены не кусаются, приятная обстановка, 
+                        в общем рекомендую 😌👍
+                    </p>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">
+                            <img src="{{ url_for('static', filename='img/client3.jpg') }}" alt="Субудай Даржай">
+                        </div>
+                        <div class="testimonial-info">
+                            <p class="testimonial-name">Субудай Даржай</p>
+                            <p class="testimonial-detail">Постоянный клиент</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact" id="contact">
+        <div class="container">
+            <div class="contact-grid">
+                <div class="contact-content">
+                    <p class="text-label contact-label">Контакты</p>
+                    <h2 class="heading-display contact-title">Запишитесь на приём</h2>
+                    <p class="text-body contact-text">
+                        Мы находимся в удобном месте пгт Каа-Хем. 
+                        Есть парковка. Ждём вас!
+                    </p>
+                    <div class="contact-details">
+                        <div class="contact-item">
+                            <p class="contact-item-label">Адрес</p>
+                            <p class="contact-item-value">
+                                ул. Мелиораторов, 17<br>
+                                пгт Каа-Хем, Республика Тыва
+                            </p>
+                        </div>
+                        <div class="contact-item">
+                            <p class="contact-item-label">Рядом с</p>
+                            <p class="contact-item-value">ТЦ «Хемчик» (1 мин, 100 м)</p>
+                        </div>
+                        <div class="contact-item">
+                            <p class="contact-item-label">Режим работы</p>
+                            <p class="contact-item-value">
+                                Пн — Сб: 10:00 – 19:00<br>
+                                Вс: 12:00 – 19:00
+                            </p>
+                        </div>
+                        <div class="contact-item">
+                            <p class="contact-item-label">Телефон</p>
+                            <p class="contact-item-value">
+                                <a href="tel:+79133558184">+7 (913) 355-81-84</a>
+                            </p>
+                        </div>
+                        <div class="contact-item">
+                            <p class="contact-item-label">Парковка</p>
+                            <p class="contact-item-value">3 места</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="contact-form-wrapper">
+                    <h3 class="form-title">Онлайн-запись</h3>
+                    <form id="appointmentForm">
+                        <div class="form-group">
+                            <label class="form-label">Ваше имя *</label>
+                            <input type="text" id="name" name="name" class="form-input" required placeholder="Введите имя">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Телефон *</label>
+                            <input type="tel" id="phone" name="phone" class="form-input" required placeholder="+7 (___) ___-__-__">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Услуга</label>
+                            <input type="text" id="service" name="service" class="form-input" placeholder="Например: стрижка">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Комментарий</label>
+                            <textarea id="comment" name="comment" class="form-textarea" placeholder="Пожелания по времени..."></textarea>
+                        </div>
+                        <button type="submit" class="form-submit" id="submitBtn">Записаться</button>
+                    </form>
+                    <div id="formMessage" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <div class="footer-logo">Лонда</div>
+                    <p class="footer-tagline">
+                        Парикмахерская полного цикла в пгт Каа-Хем. 
+                        Создаём красоту с 2024 года.
+                    </p>
+                    <div class="footer-contact-info">
+                        <p>ул. Мелиораторов, 17</p>
+                        <p>пгт Каа-Хем, Республика Тыва</p>
+                        <p><a href="tel:+79133558184">+7 (913) 355-81-84</a></p>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h4 class="footer-column-title">Услуги</h4>
+                    <ul class="footer-links">
+                        <li><a href="#services">Стрижки</a></li>
+                        <li><a href="#services">Окрашивание</a></li>
+                        <li><a href="#services">Укладки</a></li>
+                        <li><a href="#services">Уход за волосами</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h4 class="footer-column-title">Информация</h4>
+                    <ul class="footer-links">
+                        <li><a href="#about">О нас</a></li>
+                        <li><a href="#masters">Мастера</a></li>
+                        <li><a href="#reviews">Отзывы</a></li>
+                        <li><a href="#contact">Контакты</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column footer-about">
+                    <h4 class="footer-column-title">Режим работы</h4>
+                    <p>Пн — Сб: 10:00 – 19:00</p>
+                    <p>Вс: 12:00 – 19:00</p>
+                    <p style="margin-top: 1rem; font-size: 0.85rem; color: var(--color-taupe);">
+                        Сайт создан на основе шаблона<br>
+                        <a href="https://templatemo.com" target="_blank">TemplateMo</a>
+                    </p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copyright">
+                    © 2024-2026 Парикмахерская «Лонда». Все права защищены.
+                </p>
+                <div class="footer-social">
+                    <a href="#">WhatsApp</a>
+                    <a href="#">Telegram</a>
+                    <a href="#">VK</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+// Загрузка услуг из админки
+async function loadServices() {
+    try {
+        const response = await fetch('/api/services');
+        const categories = await response.json();
+        
+        const container = document.getElementById('servicesContainer');
+        
+        // Категории в нужном порядке
+        const categoryOrder = ['Стрижки', 'Окрашивание', 'Укладки', 'Уход', 'Причёски'];
+        
+        // Маппинг категорий на названия файлов изображений
+        const categoryImages = {
+            'Стрижки': 'str1.jpeg',
+            'Окрашивание': 'okr2.jpeg',
+            'Укладки': 'lol1.jpeg',
+            'Уход': 'yxo1.jpeg',
+            'Причёски': 'pr1.jpeg'
+        };
+        
+        let html = '';
+        
+        categoryOrder.forEach(category => {
+            const services = categories[category] || [];
+            const imageFile = categoryImages[category] || 'placeholder.jpg';
+            
+            // Формируем путь к изображению
+            const imagePath = `/static/img/${imageFile}`;
+            
+            html += `
+                <div class="collection-item">
+                    <div class="collection-image">
+                        <img src="${imagePath}" alt="${escapeHtml(category)}" onerror="this.src='/static/img/placeholder.jpg'">
+                    </div>
+                    <div class="collection-overlay">
+                        <h3 class="collection-name">${escapeHtml(category)}</h3>
+                        <p class="collection-count">${services.length} услуг</p>
+                    </div>
+                    <div class="service-list">
+                        ${services.length > 0 ? services.map(service => `
+                            <div class="service-item">
+                                <span class="service-name">${escapeHtml(service.name)}</span>
+                                <span class="service-price">${escapeHtml(service.price)}</span>
+                            </div>
+                        `).join('') : '<div class="service-item">Уточняйте по телефону</div>'}
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error('Ошибка загрузки услуг:', error);
+        document.getElementById('servicesContainer').innerHTML = `
+            <div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: #c62828;">
+                ❌ Ошибка загрузки услуг. Пожалуйста, обновите страницу.
+            </div>
+        `;
+    }
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Загрузка при старте
+document.addEventListener('DOMContentLoaded', loadServices);
+        
+        // ===== ОТПРАВКА ЗАЯВКИ =====
+        async function submitAppointment(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const service = document.getElementById('service').value.trim();
+            const comment = document.getElementById('comment').value.trim();
+            const submitBtn = document.getElementById('submitBtn');
+            const messageDiv = document.getElementById('formMessage');
+            
+            if (!name || !phone) {
+                messageDiv.style.display = 'block';
+                messageDiv.className = 'form-message-error';
+                messageDiv.innerHTML = '❌ Пожалуйста, заполните имя и телефон';
+                return;
+            }
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Отправка...';
+            messageDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/appointment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, phone, service, comment })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    messageDiv.style.display = 'block';
+                    messageDiv.className = 'form-message-success';
+                    messageDiv.innerHTML = '✅ ' + result.message;
+                    document.getElementById('appointmentForm').reset();
+                    
+                    setTimeout(() => {
+                        messageDiv.style.display = 'none';
+                    }, 3000);
+                } else {
+                    throw new Error(result.message || 'Ошибка отправки');
+                }
+            } catch (error) {
+                messageDiv.style.display = 'block';
+                messageDiv.className = 'form-message-error';
+                messageDiv.innerHTML = '❌ Ошибка: ' + error.message;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Записаться';
+            }
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // ===== МОБИЛЬНОЕ МЕНЮ =====
+        function initMobileMenu() {
+            const menuToggle = document.getElementById('menuToggle');
+            const mobileNav = document.getElementById('mobileNav');
+            const mobileOverlay = document.getElementById('mobileOverlay');
+            const closeBtn = document.getElementById('mobileNavClose');
+            
+            if (menuToggle) {
+                menuToggle.addEventListener('click', () => {
+                    mobileNav.classList.add('active');
+                    mobileOverlay.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                });
+            }
+            
+            const closeMenu = () => {
+                mobileNav.classList.remove('active');
+                mobileOverlay.classList.remove('active');
+                document.body.style.overflow = '';
+            };
+            
+            if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+            if (mobileOverlay) mobileOverlay.addEventListener('click', closeMenu);
+        }
+        
+        // ===== HEADER SCROLL =====
+        function initHeaderScroll() {
+            const header = document.getElementById('header');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 50) {
+                    header.classList.add('scrolled');
+                } else {
+                    header.classList.remove('scrolled');
+                }
+            });
+        }
+        
+        // ===== SLAIDER =====
+        function initSlider() {
+            const slides = document.querySelectorAll('.hero-slide');
+            const titleEl = document.getElementById('heroTitle');
+            const priceEl = document.getElementById('heroPrice');
+            let currentSlide = 0;
+            
+            if (slides.length === 0) return;
+            
+            function showSlide(index) {
+                slides.forEach((slide, i) => {
+                    slide.classList.toggle('active', i === index);
+                });
+                const activeSlide = slides[index];
+                if (activeSlide && titleEl && priceEl) {
+                    titleEl.textContent = activeSlide.dataset.title || 'Стильная стрижка';
+                    priceEl.textContent = activeSlide.dataset.price || 'от 800 ₽';
+                }
+            }
+            
+            function nextSlide() {
+                currentSlide = (currentSlide + 1) % slides.length;
+                showSlide(currentSlide);
+            }
+            
+            showSlide(0);
+            setInterval(nextSlide, 5000);
+        }
+        
+        // ===== ИНИЦИАЛИЗАЦИЯ =====
+        document.addEventListener('DOMContentLoaded', () => {
+            loadServices();
+            initMobileMenu();
+            initHeaderScroll();
+            initSlider();
+            
+            const form = document.getElementById('appointmentForm');
+            if (form) {
+                form.addEventListener('submit', submitAppointment);
+            }
+        });
+    </script>
+</body>
+</html>

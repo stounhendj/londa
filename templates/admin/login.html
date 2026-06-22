@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в админ-панель — Лонда</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--color-cream);
+        }
+        .login-form {
+            background: var(--color-warm-white);
+            padding: 3rem;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-form h1 {
+            font-family: var(--font-display);
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--color-charcoal);
+        }
+        .login-form input {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--color-taupe-light);
+            font-family: var(--font-body);
+            font-size: 1rem;
+        }
+        .login-form button {
+            width: 100%;
+            padding: 1rem;
+            background: var(--color-charcoal);
+            color: var(--color-cream);
+            border: none;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .login-form button:hover {
+            background: var(--color-gold-dark);
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-page">
+        <form class="login-form" method="POST">
+            <h1>Лонда Admin</h1>
+            {% if request.args.get('error') %}
+            <div class="error">Неверный логин или пароль</div>
+            {% endif %}
+            <input type="text" name="username" placeholder="Логин" required>
+            <input type="password" name="password" placeholder="Пароль" required>
+            <button type="submit">Войти</button>
+        </form>
+    </div>
+</body>
+</html>

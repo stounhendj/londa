@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель управления — Лонда</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <style>
+        /* ИСПРАВЛЕНИЕ: Убираем зачеркивание и чиним клики */
+        .admin-table, .admin-table tr, .admin-table td {
+            text-decoration: none !important; /* Убирает линию */
+            position: relative;
+        }
+        .admin-table tbody tr:hover {
+            background: rgba(212, 168, 83, 0.1); /* Подсветка строки при наведении */
+            cursor: default;
+        }
+        .action-btn {
+            pointer-events: auto !important; /* Гарантирует кликабельность кнопок */
+            z-index: 100;
+            cursor: pointer;
+        }
+        .phone-link {
+            color: #d4a853;
+            text-decoration: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-dashboard">
+        <aside class="admin-sidebar">
+            <div class="logo">Лонда <span>Admin</span></div>
+            <ul class="admin-nav">
+                <li><a href="{{ url_for('users_admin') }}">📋 Записи</a></li>
+                <li><a href="{{ url_for('services_admin') }}">✂️ Услуги</a></li>
+                <li><a href="{{ url_for('logout') }}" class="logout">🚪 Выйти</a></li>
+            </ul>
+        </aside>
+
+        <main class="admin-container">
+            <header class="admin-header">
+                <h1>Все поступившие записи</h1>
+                <div id="stats" style="font-weight: bold; color: #1c1c1c;"></div>
+            </header>
+
+            <div class="table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Имя</th>
+                            <th>Телефон</th>
+                            <th>Услуга</th>
+                            <th>Комментарий</th>
+                            <th>Дата записи</th>
+                            <th>Удалить</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTable">
+                        </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function loadAppointments() {
+            const tbody = document.getElementById('appointmentsTable');
+            try {
+                const response = await fetch('/api/appointments');
+                const appointments = await response.json();
+
+                tbody.innerHTML = '';
+                document.getElementById('stats').textContent = `Всего заявок: ${appointments.length}`;
+
+                if (appointments.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 2rem;">Записей пока нет</td></tr>';
+                    return;
+                }
+
+                appointments.forEach(app => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td style="font-weight: 600;">${escapeHtml(app.name)}</td>
+                        <td><a href="tel:${app.phone}" class="phone-link">${escapeHtml(app.phone)}</a></td>
+                        <td>${escapeHtml(app.service)}</td>
+                        <td style="font-size: 0.85rem; color: #666;">${escapeHtml(app.comment || '—')}</td>
+                        <td>${app.created_at}</td>
+                        <td>
+                            <button class="action-btn" onclick="deleteAppointment(${app.id})"
+                                    style="background: #ff4d4d; color: white; border: none; padding: 5px 10px; border-radius: 4px;">
+                                Удалить
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+            }
+        }
+
+        async function deleteAppointment(id) {
+            if (!confirm('Вы уверены, что хотите удалить эту запись?')) return;
+            try {
+                const res = await fetch(`/api/appointment/${id}`, { method: 'DELETE' });
+                if (res.ok) loadAppointments();
+            } catch (error) {
+                alert('Ошибка при удалении');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        // Загрузка данных сразу после открытия страницы
+        document.addEventListener('DOMContentLoaded', loadAppointments);
+    </script>
+
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+    const tableBody = document.querySelector('table tbody');
+    const statTotal = document.getElementById('stat-total');
+    const statToday = document.getElementById('stat-today');
+    const statWeek = document.getElementById('stat-week');
+
+    async function loadAppointments() {
+        if (tableBody) {
+            tableBody.innerHTML = `<tr><td colspan="7" class="loading-cell">⏳ Загрузка данных...</td></tr>`;
+        }
+
+        try {
+            const res = await fetch('/api/appointments', {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin' // Обязательно для передачи Flask-сессии
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const appointments = await res.json();
+
+            renderTable(appointments);
+            updateStats(appointments);
+        } catch (err) {
+            console.error('Ошибка загрузки:', err);
+            if (tableBody) tableBody.innerHTML = `<tr><td colspan="7" class="error-cell">❌ Ошибка загрузки. Проверьте консоль.</td></tr>`;
+        }
+    }
+
+    function renderTable(data) {
+        if (!tableBody) return;
+        if (data.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="7" class="empty-cell">Записей пока нет</td></tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = data.map(app => `
+            <tr>
+                <td><span class="badge-id">${app.id}</span></td>
+                <td>${escapeHtml(app.name)}</td>
+                <td><a href="tel:${app.phone}" class="phone-link">${escapeHtml(app.phone)}</a></td>
+                <td>${escapeHtml(app.service)}</td>
+                <td class="comment-text" title="${escapeHtml(app.comment)}">${escapeHtml(app.comment) || '—'}</td>
+                <td>${app.created_at}</td>
+                <td class="action-buttons">
+                    <button class="btn-icon btn-edit" onclick="openEditModal(${app.id})">✏️</button>
+                    <button class="btn-icon btn-delete" onclick="deleteAppointment(${app.id})">🗑️</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function updateStats(data) {
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
+        const monday = new Date(now);
+        monday.setDate(now.getDate() - (now.getDay() === 0 ? 6 : now.getDay() - 1));
+        const weekStr = monday.toISOString().split('T')[0];
+
+        let todayCount = 0, weekCount = 0;
+        data.forEach(a => {
+            const d = a.created_at.split(' ')[0];
+            if (d === todayStr) todayCount++;
+            if (d >= weekStr && d <= todayStr) weekCount++;
+        });
+
+        if (statTotal) statTotal.textContent = data.length;
+        if (statToday) statToday.textContent = todayCount;
+        if (statWeek) statWeek.textContent = weekCount;
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Привязка кнопки обновления
+    const refreshBtn = document.querySelector('.btn-refresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', loadAppointments);
+
+    // Первичная загрузка
+    loadAppointments();
+});
+
+// Глобальные функции для кнопок в таблице (можно вынести в отдельный файл)
+function openEditModal(id) {
+    alert(`Функция редактирования записи #${id}. Могу реализовать модальное окно с подгрузкой данных.`);
+}
+function deleteAppointment(id) {
+    if (!confirm('Удалить запись #' + id + '?')) return;
+    fetch(`/api/appointment/${id}`, { method: 'DELETE', credentials: 'same-origin' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) location.reload();
+            else alert('Ошибка удаления');
+        });
+}
+</script>
+
+</body>
+</html>
